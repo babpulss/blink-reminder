@@ -1,0 +1,16 @@
+# Build artifacts
+.build/
+BlinkReminder.app/
+*.dmg
+dmg-temp/
+
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Development tools
+generate-icon.swift
