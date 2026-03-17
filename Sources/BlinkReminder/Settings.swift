@@ -18,6 +18,8 @@ final class Settings {
         static let soundEnabled = prefix + "soundEnabled"
         static let overlayPosition = prefix + "overlayPosition"
         static let customMessage = prefix + "customMessage"
+        static let overlayOpacity = prefix + "overlayOpacity"
+        static let displayDuration = prefix + "displayDuration"
     }
 
     /// 오버레이 표시 위치
@@ -25,6 +27,10 @@ final class Settings {
         case top = 0
         case center = 1
         case bottom = 2
+        case topLeft = 3
+        case topRight = 4
+        case bottomLeft = 5
+        case bottomRight = 6
     }
 
     // MARK: - 기본값 상수
@@ -36,6 +42,8 @@ final class Settings {
         static let soundEnabled: Bool = false
         static let overlayPosition: Int = OverlayPosition.top.rawValue
         static let customMessage: String = "\u{1F440}  천천히 2~3번 깜빡이세요"
+        static let overlayOpacity: Double = 0.25
+        static let displayDuration: Double = 1.0
     }
 
     // MARK: - UserDefaults 참조
@@ -53,6 +61,8 @@ final class Settings {
             Key.soundEnabled: Default.soundEnabled,
             Key.overlayPosition: Default.overlayPosition,
             Key.customMessage: Default.customMessage,
+            Key.overlayOpacity: Default.overlayOpacity,
+            Key.displayDuration: Default.displayDuration,
         ])
     }
 
@@ -124,6 +134,30 @@ final class Settings {
         }
     }
 
+    // MARK: - 오버레이 투명도 (0.1~1.0, 기본값 0.25)
+
+    var overlayOpacity: Double {
+        get {
+            let value = defaults.double(forKey: Key.overlayOpacity)
+            return value > 0 ? value : Default.overlayOpacity
+        }
+        set {
+            defaults.set(newValue, forKey: Key.overlayOpacity)
+        }
+    }
+
+    // MARK: - 오버레이 표시 시간 (0.3~5.0초, 기본값 1.0초)
+
+    var displayDuration: Double {
+        get {
+            let value = defaults.double(forKey: Key.displayDuration)
+            return value > 0 ? value : Default.displayDuration
+        }
+        set {
+            defaults.set(newValue, forKey: Key.displayDuration)
+        }
+    }
+
     // MARK: - 일시정지 상태 (런타임 전용, UserDefaults에 저장하지 않음)
 
     var isPaused: Bool = false
@@ -139,6 +173,8 @@ final class Settings {
         soundEnabled = Default.soundEnabled
         overlayPosition = .top
         customMessage = Default.customMessage
+        overlayOpacity = Default.overlayOpacity
+        displayDuration = Default.displayDuration
         isPaused = false
     }
 

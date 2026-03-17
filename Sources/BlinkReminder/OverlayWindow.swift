@@ -57,15 +57,14 @@ final class OverlayWindow: NSWindow {
     private let edgeOffset: CGFloat = 40
 
     /// 페이드 인/아웃 애니메이션 지속 시간
-    private let fadeDuration: TimeInterval = 0.3
+    private let fadeDuration: TimeInterval = 0.2
 
-    /// 오버레이 표시 지속 시간
-    private let displayDuration: TimeInterval = 3.0
+    /// 오버레이 표시 지속 시간 (Settings에서 읽음)
 
     // MARK: - UI 컴포넌트
 
-    /// 블러 효과 배경 뷰
-    private var effectView: NSVisualEffectView!
+    /// 반투명 배경 뷰
+    private var backgroundView: NSView!
 
     /// 메시지 표시 레이블
     private var messageLabel: NSTextField!
@@ -118,27 +117,25 @@ final class OverlayWindow: NSWindow {
         }
         contentView = container
 
-        setupEffectView(in: container)
-        setupMessageLabel(in: effectView)
+        setupBackgroundView(in: container)
+        setupMessageLabel(in: container)
     }
 
-    private func setupEffectView(in parent: NSView) {
-        effectView = NSVisualEffectView(frame: parent.bounds)
-        effectView.translatesAutoresizingMaskIntoConstraints = false
-        effectView.material = .hudWindow
-        effectView.blendingMode = .behindWindow
-        effectView.state = .active
-        effectView.wantsLayer = true
-        effectView.layer?.cornerRadius = 16
-        effectView.layer?.masksToBounds = true
+    private func setupBackgroundView(in parent: NSView) {
+        backgroundView = NSView(frame: parent.bounds)
+        backgroundView.translatesAutoresizingMaskIntoConstraints = false
+        backgroundView.wantsLayer = true
+        backgroundView.layer?.cornerRadius = 16
+        backgroundView.layer?.masksToBounds = true
+        backgroundView.layer?.backgroundColor = NSColor.black.withAlphaComponent(Settings.shared.overlayOpacity).cgColor
 
-        parent.addSubview(effectView)
+        parent.addSubview(backgroundView)
 
         NSLayoutConstraint.activate([
-            effectView.topAnchor.constraint(equalTo: parent.topAnchor),
-            effectView.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
-            effectView.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
-            effectView.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+            backgroundView.topAnchor.constraint(equalTo: parent.topAnchor),
+            backgroundView.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+            backgroundView.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+            backgroundView.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
         ])
     }
 
@@ -168,6 +165,7 @@ final class OverlayWindow: NSWindow {
         isShowing = true
 
         messageLabel.stringValue = Settings.shared.customMessage
+        backgroundView.layer?.backgroundColor = NSColor.black.withAlphaComponent(Settings.shared.overlayOpacity).cgColor
         recalculatePosition()
 
         alphaValue = 0
@@ -206,14 +204,31 @@ final class OverlayWindow: NSWindow {
         guard let screen = screen else { return }
         let screenFrame = screen.visibleFrame
 
-        let originX = screenFrame.origin.x + (screenFrame.width - overlayWidth) / 2
+        let position = Settings.shared.overlayPosition
+        let originX: CGFloat
         let originY: CGFloat
-        switch Settings.shared.overlayPosition {
+
+        switch position {
         case .top:
+            originX = screenFrame.origin.x + (screenFrame.width - overlayWidth) / 2
             originY = screenFrame.origin.y + screenFrame.height - overlayHeight - edgeOffset
         case .center:
+            originX = screenFrame.origin.x + (screenFrame.width - overlayWidth) / 2
             originY = screenFrame.origin.y + (screenFrame.height - overlayHeight) / 2
         case .bottom:
+            originX = screenFrame.origin.x + (screenFrame.width - overlayWidth) / 2
+            originY = screenFrame.origin.y + edgeOffset
+        case .topLeft:
+            originX = screenFrame.origin.x + edgeOffset
+            originY = screenFrame.origin.y + screenFrame.height - overlayHeight - edgeOffset
+        case .topRight:
+            originX = screenFrame.origin.x + screenFrame.width - overlayWidth - edgeOffset
+            originY = screenFrame.origin.y + screenFrame.height - overlayHeight - edgeOffset
+        case .bottomLeft:
+            originX = screenFrame.origin.x + edgeOffset
+            originY = screenFrame.origin.y + edgeOffset
+        case .bottomRight:
+            originX = screenFrame.origin.x + screenFrame.width - overlayWidth - edgeOffset
             originY = screenFrame.origin.y + edgeOffset
         }
 
@@ -231,7 +246,7 @@ final class OverlayWindow: NSWindow {
         autoHideWorkItem = workItem
 
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + displayDuration + fadeDuration,
+            deadline: .now() + Settings.shared.displayDuration + fadeDuration,
             execute: workItem
         )
     }

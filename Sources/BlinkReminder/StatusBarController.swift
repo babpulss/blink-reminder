@@ -139,7 +139,11 @@ final class StatusBarController {
         let positions: [(title: String, position: Settings.OverlayPosition)] = [
             ("상단", .top),
             ("가운데", .center),
-            ("하단", .bottom)
+            ("하단", .bottom),
+            ("좌상단", .topLeft),
+            ("우상단", .topRight),
+            ("좌하단", .bottomLeft),
+            ("우하단", .bottomRight)
         ]
         let currentPosition = Settings.shared.overlayPosition
         for entry in positions {
@@ -155,6 +159,44 @@ final class StatusBarController {
         }
         positionItem.submenu = positionSubmenu
         menu.addItem(positionItem)
+
+        // 투명도 슬라이더
+        let opacityItem = NSMenuItem(title: "투명도", action: nil, keyEquivalent: "")
+        let opacityView = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 50))
+        let opacityLabel = NSTextField(labelWithString: "투명도")
+        opacityLabel.frame = NSRect(x: 20, y: 28, width: 160, height: 16)
+        opacityLabel.font = .systemFont(ofSize: 12)
+        opacityLabel.textColor = .secondaryLabelColor
+        opacityView.addSubview(opacityLabel)
+        let slider = NSSlider(frame: NSRect(x: 20, y: 5, width: 160, height: 20))
+        slider.minValue = 0.1
+        slider.maxValue = 0.8
+        slider.doubleValue = Settings.shared.overlayOpacity
+        slider.target = self
+        slider.action = #selector(changeOpacity(_:))
+        slider.isContinuous = true
+        opacityView.addSubview(slider)
+        opacityItem.view = opacityView
+        menu.addItem(opacityItem)
+
+        // 표시 시간 슬라이더
+        let durationItem = NSMenuItem(title: "표시 시간", action: nil, keyEquivalent: "")
+        let durationView = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 50))
+        let durationLabel = NSTextField(labelWithString: "표시 시간")
+        durationLabel.frame = NSRect(x: 20, y: 28, width: 160, height: 16)
+        durationLabel.font = .systemFont(ofSize: 12)
+        durationLabel.textColor = .secondaryLabelColor
+        durationView.addSubview(durationLabel)
+        let durationSlider = NSSlider(frame: NSRect(x: 20, y: 5, width: 160, height: 20))
+        durationSlider.minValue = 0.3
+        durationSlider.maxValue = 5.0
+        durationSlider.doubleValue = Settings.shared.displayDuration
+        durationSlider.target = self
+        durationSlider.action = #selector(changeDuration(_:))
+        durationSlider.isContinuous = true
+        durationView.addSubview(durationSlider)
+        durationItem.view = durationView
+        menu.addItem(durationItem)
 
         // 메시지 편집
         let messageItem = NSMenuItem(
@@ -226,6 +268,16 @@ final class StatusBarController {
     }
 
     /// 오버레이 위치를 변경한다.
+    /// 오버레이 투명도를 변경한다.
+    @objc private func changeOpacity(_ sender: NSSlider) {
+        Settings.shared.overlayOpacity = sender.doubleValue
+    }
+
+    /// 오버레이 표시 시간을 변경한다.
+    @objc private func changeDuration(_ sender: NSSlider) {
+        Settings.shared.displayDuration = sender.doubleValue
+    }
+
     @objc private func changePosition(_ sender: NSMenuItem) {
         if let position = Settings.OverlayPosition(rawValue: sender.tag) {
             Settings.shared.overlayPosition = position
@@ -265,7 +317,7 @@ final class StatusBarController {
         let message = """
         Blink Reminder는 과학적 연구에 기반하여 눈 깜빡임을 유도하는 앱입니다.
 
-        사람은 평소 분당 15~20회(3~4초마다) 눈을 깜빡이지만, 모니터를 볼 때는 분당 3.6~7회로 급격히 감소합니다. 이로 인해 안구건조증과 눈 피로가 발생합니다.
+        사람은 평소 분당 15~20회 눈을 깜빡이지만, 모니터를 볼 때는 분당 3.6~7회로 급격히 감소합니다. 이로 인해 안구건조증과 눈 피로가 발생합니다.
 
         이 앱은 시각적 리마인더를 제공하여, 모니터 사용 중에도 정상적인 깜빡임 빈도를 유지할 수 있도록 돕습니다.
 
